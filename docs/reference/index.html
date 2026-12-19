@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reference Guide | lldb</title>
+  <meta name="description" content="Ruby bindings for the LLDB debugger.">
+  <link rel="icon" href="../gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="../"><img src="../gem.svg" width="36" height="36" alt="">lldb</a>
+    <a href="https://github.com/ydah/lldb-ruby">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main class="manual">
+  <aside><details open><summary>On this page</summary>
+<a href="#requirements">Requirements</a>
+<a class="sub" href="#requirements-1">Installing LLDB</a>
+<a href="#usage">Usage</a>
+<a class="sub" href="#usage-1">Basic Example</a>
+<a class="sub" href="#usage-2">Creating Breakpoints</a>
+<a class="sub" href="#usage-3">Stepping Through Code</a>
+<a class="sub" href="#usage-4">Inspecting Variables</a>
+<a class="sub" href="#usage-5">Handling Events Explicitly</a>
+<a class="sub" href="#usage-6">Working with Threads</a>
+<a class="sub" href="#usage-7">Attaching to a Running Process</a>
+<a href="#api-reference">API Reference</a>
+<a class="sub" href="#api-reference-1">Main Classes</a>
+<a class="sub" href="#api-reference-2">Constants</a>
+</details></aside>
+  <article>
+    <h1>Reference Guide</h1>
+    <p>Examples and options from the <a href="https://github.com/ydah/lldb-ruby#readme">lldb README on main</a>. Check the <a href="https://rubygems.org/gems/lldb">published version</a> for release availability.</p>
+<h2 id="requirements">Requirements</h2>
+<ul>
+<li>Ruby 3.0 or later</li>
+<li>LLDB 14 or later (Linux and macOS)</li>
+<li>C++17 compatible compiler (gcc 8+ / clang 10+)</li>
+<li>libffi-dev (for the FFI gem)</li>
+</ul>
+<h3 id="requirements-1">Installing LLDB</h3>
+<p><strong>Ubuntu/Debian:</strong></p>
+<pre><code class="language-bash">sudo apt-get install lldb-14 liblldb-14-dev
+</code></pre>
+<p><strong>Fedora/RHEL:</strong></p>
+<pre><code class="language-bash">sudo dnf install lldb-devel
+</code></pre>
+<p><strong>macOS:</strong></p>
+<pre><code class="language-bash">xcode-select --install
+# or
+brew install llvm
+</code></pre>
+<h2 id="usage">Usage</h2>
+<h3 id="usage-1">Basic Example</h3>
+<pre><code class="language-ruby">require 'lldb'
+
+# Initialize LLDB
+LLDB.initialize
+
+# Create a debugger
+debugger = LLDB::Debugger.create
+debugger.async = false  # Run synchronously
+
+# Create a target from an executable
+target = debugger.create_target('./my_program')
+
+# Set a breakpoint at main
+bp = target.breakpoint_create_by_name('main')
+puts &quot;Breakpoint #{bp.id} created with #{bp.num_locations} locations&quot;
+
+# Launch the process
+process = target.launch
+
+# Check if stopped at breakpoint
+if process.stopped?
+  thread = process.selected_thread
+  frame = thread.selected_frame
+
+  puts &quot;Stopped at: #{frame.function_name}&quot;
+  puts &quot;Location: #{frame.location}&quot;
+
+  # Find a variable
+  var = frame.find_variable('argc')
+  puts &quot;argc = #{var.value}&quot; if var
+
+  # Evaluate an expression
+  result = frame.evaluate_expression('argc + 1')
+  puts &quot;argc + 1 = #{result.value}&quot; if result
+
+  # Continue execution
+  process.continue
+end
+
+# Clean up
+process.kill if process.valid?
+LLDB.terminate
+</code></pre>
+<h3 id="usage-2">Creating Breakpoints</h3>
+<pre><code class="language-ruby"># By function name
+bp = target.breakpoint_create_by_name('main')
+
+# By source location
+bp = target.breakpoint_create_by_location('main.c', 10)
+
+# By address
+bp = target.breakpoint_create_by_address(0x100001000)
+
+# Configure breakpoint
+bp.condition = 'x &gt; 5'
+bp.ignore_count = 2
+bp.one_shot = true
+bp.disable
+bp.enable
+</code></pre>
+<h3 id="usage-3">Stepping Through Code</h3>
+<pre><code class="language-ruby">thread = process.selected_thread
+
+# Step over (next line)
+thread.step_over
+
+# Step into (enter function)
+thread.step_into
+
+# Step out (return from function)
+thread.step_out
+
+# Step one instruction
+thread.step_instruction
+</code></pre>
+<h3 id="usage-4">Inspecting Variables</h3>
+<pre><code class="language-ruby">frame = thread.selected_frame
+
+# Find a variable by name
+var = frame.find_variable('my_variable')
+
+if var &amp;&amp; var.valid?
+  puts &quot;Name: #{var.name}&quot;
+  puts &quot;Type: #{var.type_name}&quot;
+  puts &quot;Value: #{var.value}&quot;
+  puts &quot;Size: #{var.byte_size} bytes&quot;
+
+  # For integer types
+  puts &quot;As integer: #{var.to_i}&quot;
+
+  # For complex types with children
+  if var.might_have_children?
+    var.each do |child|
+      puts &quot;  #{child.name} = #{child.value}&quot;
+    end
+  end
+end
+</code></pre>
+<p><code>Target#launch</code> passes the launch request directly to LLDB. It does not add
+<code>STOP_AT_ENTRY</code>, wait for a state transition, or auto-continue to a breakpoint.
+Set <code>launch_flags: LLDB::LaunchFlags::STOP_AT_ENTRY</code> explicitly when that
+behavior is required; callers are responsible for waiting on asynchronous
+processes.</p>
+<h3 id="usage-5">Handling Events Explicitly</h3>
+<p>Use LLDB's listener queue when asynchronous state changes are needed:</p>
+<pre><code class="language-ruby">listener = debugger.listener
+broadcaster = process.broadcaster
+listener.start_listening_for_events(broadcaster, LLDB::Process::BroadcastBit::STATE_CHANGED)
+
+if (event = listener.wait_for_event(timeout_seconds: 1))
+  puts &quot;state = #{LLDB::State.name(event.process_state)}&quot;
+end
+</code></pre>
+<p><code>timeout_seconds: 0</code> performs a non-blocking poll. The library does not start
+background event threads.</p>
+<p>Source locations remain structured when needed: <code>Frame#line_entry</code> exposes its
+<code>LineEntry</code>, including <code>start_address</code>, <code>end_address</code>, file, line, and column;
+<code>BreakpointLocation#address</code> exposes an <code>Address</code> with separate
+<code>file_address</code> and <code>load_address</code> values. <code>FileSpecList</code> can collect and return
+<code>FileSpec</code> objects without reducing them to path strings.</p>
+<p>Type inspection also preserves member metadata. Use <code>Type#field_at_index</code>,
+<code>#direct_base_class_at_index</code>, or <code>#virtual_base_class_at_index</code> to obtain a
+<code>TypeMember</code> with its name, type, byte/bit offset, and bitfield width.</p>
+<p>Modules and frames expose structured debug objects as well: use
+<code>Module#symbol_at_index</code>, <code>Frame#function</code>, <code>Frame#symbol</code>,
+<code>Frame#compile_unit</code>, and <code>Frame#block</code> to retain symbol, function, source
+unit, and lexical block metadata.</p>
+<p>For structured disassembly, use <code>Frame#instruction_list</code>. Each
+<code>Instruction</code> exposes its address, mnemonic, operands, comment, byte size, and
+raw bytes; the existing <code>Frame#disassemble</code> string API remains available.</p>
+<p>Debugger and launch choices are explicit option objects. For example,
+<code>LLDB::Debugger.create(source_init_files: true)</code> opts into LLDB init files,
+while <code>LLDB::ExpressionOptions</code> can be passed to expression evaluation without
+changing the no-options call path.</p>
+<h3 id="usage-6">Working with Threads</h3>
+<pre><code class="language-ruby"># Get all threads
+process.threads.each do |thread|
+  puts &quot;Thread #{thread.id}: #{thread.name || 'unnamed'}&quot;
+  puts &quot;  Stop reason: #{thread.stop_reason_name}&quot;
+end
+
+# Get the call stack
+thread.frames.each_with_index do |frame, i|
+  puts &quot;##{i}: #{frame.function_name} at #{frame.location}&quot;
+end
+</code></pre>
+<h3 id="usage-7">Attaching to a Running Process</h3>
+<pre><code class="language-ruby">process = target.attach(pid: 12345)
+</code></pre>
+<h2 id="api-reference">API Reference</h2>
+<h3 id="api-reference-1">Main Classes</h3>
+<ul>
+<li><code>LLDB::Debugger</code> - Entry point for debugging operations</li>
+<li><code>LLDB::Target</code> - Represents a debug target (executable)</li>
+<li><code>LLDB::Process</code> - Represents a running process</li>
+<li><code>LLDB::Thread</code> - Represents an execution thread</li>
+<li><code>LLDB::Frame</code> - Represents a stack frame</li>
+<li><code>LLDB::Breakpoint</code> - Represents a breakpoint</li>
+<li><code>LLDB::BreakpointLocation</code> - Represents a breakpoint location</li>
+<li><code>LLDB::Value</code> - Represents a variable or expression result</li>
+<li><code>LLDB::Type</code> - Represents debug type information</li>
+<li><code>LLDB::TypeMember</code> - Represents a field or base-class member</li>
+<li><code>LLDB::Module</code> - Represents a loaded module</li>
+<li><code>LLDB::Symbol</code> - Represents a symbol</li>
+<li><code>LLDB::Function</code> - Represents a function</li>
+<li><code>LLDB::CompileUnit</code> - Represents a compilation unit</li>
+<li><code>LLDB::Block</code> - Represents a lexical block</li>
+<li><code>LLDB::InstructionList</code> / <code>LLDB::Instruction</code> - Represents structured disassembly</li>
+<li><code>LLDB::FileSpec</code> / <code>LLDB::Address</code> / <code>LLDB::LineEntry</code> - Represents source locations</li>
+<li><code>LLDB::Listener</code> / <code>LLDB::Event</code> / <code>LLDB::Broadcaster</code> - Represents LLDB events</li>
+<li><code>LLDB::Error</code> - Represents an error from LLDB</li>
+</ul>
+<h3 id="api-reference-2">Constants</h3>
+<p>Process states are available in <code>LLDB::State</code>:</p>
+<ul>
+<li><code>INVALID</code>, <code>UNLOADED</code>, <code>CONNECTED</code>, <code>ATTACHING</code>, <code>LAUNCHING</code></li>
+<li><code>STOPPED</code>, <code>RUNNING</code>, <code>STEPPING</code>, <code>CRASHED</code>, <code>DETACHED</code>, <code>EXITED</code>, <code>SUSPENDED</code></li>
+</ul>
+<p>Stop reasons are available in <code>LLDB::StopReason</code>:</p>
+<ul>
+<li><code>INVALID</code>, <code>NONE</code>, <code>TRACE</code>, <code>BREAKPOINT</code>, <code>WATCHPOINT</code></li>
+<li><code>SIGNAL</code>, <code>EXCEPTION</code>, <code>EXEC</code>, <code>PLAN_COMPLETE</code>, <code>THREAD_EXITING</code>, <code>INSTRUMENTATION</code></li>
+<li><code>PROCESSOR_TRACE</code>, <code>FORK</code>, <code>VFORK</code>, <code>VFORK_DONE</code></li>
+</ul>
+  </article>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/lldb">RubyGems</a>
+  <a href="https://github.com/ydah/lldb-ruby#readme">README</a>
+  <a href="https://github.com/ydah/lldb-ruby/issues">Issues</a>
+</footer>
+</body>
+</html>

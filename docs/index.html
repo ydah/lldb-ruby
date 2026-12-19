@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Drive LLDB from Ruby | lldb</title>
+  <meta name="description" content="Ruby bindings for the LLDB debugger.">
+  <link rel="icon" href="./gem.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<header>
+  <nav aria-label="Project">
+    <a class="brand" href="./"><img src="./gem.svg" width="36" height="36" alt="">lldb</a>
+    <a href="./reference/">Reference Guide</a><a href="https://github.com/ydah/lldb-ruby">GitHub <span aria-hidden="true">↗</span></a>
+  </nav>
+</header>
+<main>
+  <div class="intro">
+    <h1>Drive LLDB from Ruby</h1>
+    <p>Ruby bindings for the LLDB debugger.</p>
+    <div class="actions">
+      <a class="primary" href="#start">Get started <span aria-hidden="true">→</span></a>
+      <a href="./reference/">Reference Guide</a>
+    </div>
+  </div>
+  <div class="start" id="start">
+    <section>
+      <h2>Quick start</h2>
+      <p>Install from RubyGems with Ruby ≥ 3.0.0.</p>
+      <pre><code>gem install lldb</code></pre>
+      <a href="https://github.com/ydah/lldb-ruby#requirements">Requirements on GitHub</a>
+      <a href="https://rubygems.org/gems/lldb">Releases on RubyGems</a>
+    </section>
+    <section class="example">
+      <h2>Example <small>Ruby</small></h2>
+      <pre tabindex="0"><code>require 'lldb'
+
+# Initialize LLDB
+LLDB.initialize
+
+# Create a debugger
+debugger = LLDB::Debugger.create
+debugger.async = false  # Run synchronously
+
+# Create a target from an executable
+target = debugger.create_target('./my_program')
+
+# Set a breakpoint at main
+bp = target.breakpoint_create_by_name('main')
+puts "Breakpoint #{bp.id} created with #{bp.num_locations} locations"
+
+# Launch the process
+process = target.launch
+
+# Check if stopped at breakpoint
+if process.stopped?
+  thread = process.selected_thread
+  frame = thread.selected_frame
+
+  puts "Stopped at: #{frame.function_name}"
+  puts "Location: #{frame.location}"
+
+  # Find a variable
+  var = frame.find_variable('argc')
+  puts "argc = #{var.value}" if var
+
+  # Evaluate an expression
+  result = frame.evaluate_expression('argc + 1')
+  puts "argc + 1 = #{result.value}" if result
+
+  # Continue execution
+  process.continue
+end
+
+# Clean up
+process.kill if process.valid?
+LLDB.terminate</code></pre>
+      <a href="https://github.com/ydah/lldb-ruby#usage">View example on main <span aria-hidden="true">↗</span></a>
+    </section>
+  </div>
+</main>
+<footer>
+  <a href="https://rubygems.org/gems/lldb">RubyGems</a>
+  <a href="https://github.com/ydah/lldb-ruby#readme">README</a>
+  <a href="https://github.com/ydah/lldb-ruby/issues">Issues</a>
+</footer>
+</body>
+</html>

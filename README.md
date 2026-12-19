@@ -1,26 +1,17 @@
-<div align="center">
-
-# LLDB Ruby
+<h1 align="center">
+  <a href="https://ydah.github.io/lldb-ruby/"><img src="docs/gem.svg" width="80" alt=""></a><br>
+  lldb
+</h1>
 
 <p align="center">
   <a href="https://rubygems.org/gems/lldb"><img src="https://img.shields.io/gem/v/lldb?style=flat-square&amp;label=gem&amp;color=319e8c&amp;logo=rubygems&amp;logoColor=white" alt="RubyGems version"></a>
-  <a href="https://rubygems.org/gems/lldb"><img src="https://img.shields.io/gem/dt/lldb?style=flat-square&amp;label=downloads&amp;color=4d69af" alt="Total RubyGems downloads"></a>
   <a href="lldb.gemspec"><img src="https://img.shields.io/badge/Ruby-3.0%2B-cc342d?style=flat-square&amp;logo=ruby&amp;logoColor=white" alt="Ruby &gt;= 3.0.0"></a>
   <a href="https://github.com/ydah/lldb-ruby/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/ydah/lldb-ruby/ci.yml?style=flat-square&amp;branch=main&amp;label=CI" alt="CI status"></a>
-  <a href="https://rubygems.org/gems/lldb"><img src="https://img.shields.io/badge/license-Apache--2.0-356aa0?style=flat-square" alt="Apache-2.0 license"></a>
 </p>
 
 <p align="center">
-  <a href="https://github.com/ydah/lldb-ruby/actions/workflows/codeql.yml"><img src="https://img.shields.io/github/actions/workflow/status/ydah/lldb-ruby/codeql.yml?style=flat-square&amp;branch=main&amp;label=CodeQL" alt="CodeQL status"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/changelog-history-626b80?style=flat-square" alt="Changelog"></a>
-  <a href="https://github.com/ydah/lldb-ruby/issues"><img src="https://img.shields.io/github/issues/ydah/lldb-ruby?style=flat-square&amp;label=issues" alt="Open issues"></a>
+  <a href="https://ydah.github.io/lldb-ruby/">Website</a> · <a href="https://ydah.github.io/lldb-ruby/reference/">Reference Guide</a> · <a href="#installation">Installation</a> · <a href="#usage">Usage</a>
 </p>
-
-<p align="center">
-  <a href="#requirements">Requirements</a> · <a href="#installation">Installation</a> · <a href="#usage">Usage</a> · <a href="#development">Development</a> · <a href="#contributing">Contributing</a>
-</p>
-
-</div>
 
 Ruby bindings for the LLDB debugger.
 
